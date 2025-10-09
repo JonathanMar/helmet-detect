@@ -1,0 +1,9 @@
+# helmet_dataset.yaml
+train: ./dataset/images/train
+val:   ./dataset/images/val
+
+# número de classes
+nc: 2
+
+# nomes das classes
+names: ['BikesHelmets','BikesNoHelmets']
