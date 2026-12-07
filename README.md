@@ -6,14 +6,16 @@
 
 Detecção automática de motociclistas utilizando e não utilizando capacete por meio de visão computacional e aprendizado profundo.
 
-**Treinado com PyTorch e Ultralytics YOLOv11, com suporte a GPU, exportação para Core ML e inferência em tempo real.**
+**Treinado com PyTorch e Ultralytics YOLO11, com exportação para ONNX (inferência em CPU) e Core ML. Usado como modelo de capacete do [VisioVia Intelligence](https://github.com/JonathanMar/visiovia-intelligence).**
 
 <p>
   <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white">
   <img src="https://img.shields.io/badge/YOLOv11-Ultralytics-111F68?style=for-the-badge">
   <img src="https://img.shields.io/badge/CUDA-Enabled-76B900?style=for-the-badge&logo=nvidia&logoColor=white">
+  <img src="https://img.shields.io/badge/ONNX-Runtime-005CED?style=for-the-badge&logo=onnx&logoColor=white">
   <img src="https://img.shields.io/badge/CoreML-Supported-blue?style=for-the-badge">
+  <img src="https://img.shields.io/badge/release-v1.0.0-informational?style=for-the-badge">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge">
 </p>
 
@@ -27,7 +29,8 @@ Detecção automática de motociclistas utilizando e não utilizando capacete po
 - 🚨 Detecção de motociclistas sem capacete
 - ⚡ Inferência em tempo real com suporte a GPU
 - 🧠 Treinamento utilizando YOLOv11 e PyTorch
-- 📦 Exportação para Core ML (.mlpackage)
+- 📦 Exportação para ONNX (`helmet.onnx`, 640×640) e Core ML (.mlpackage)
+- 🧪 Teste limpo sem vazamento do treino (`splits/test_clean.txt`)
 - 🎯 Classificação baseada em score de confiança
 - 📊 Geração de alertas de não conformidade
 - 📸 Salvamento automático de evidências
@@ -44,7 +47,7 @@ Detecção automática de motociclistas utilizando e não utilizando capacete po
 | Modelo | YOLO11s |
 | Framework | Ultralytics + PyTorch + CUDA |
 | Classes | BikesHelmets / BikesNoHelmets |
-| Exportação | Core ML |
+| Exportação | ONNX / Core ML |
 | Inferência | Tempo Real |
 | Hardware | CPU ou GPU NVIDIA |
 
@@ -53,32 +56,21 @@ Detecção automática de motociclistas utilizando e não utilizando capacete po
 ## 🗂️ Estrutura do Projeto
 
 ```text
-Helmet_detect/
-|
-├── export_model.py
-├── main.py
-├── train_helmet_yolo.py
-├── xml_to_yolo_converter.py
+helmet-detect/
+├── config.py                # hiperparâmetros e caminhos (HELMET_DATASET)
+├── train_helmet_yolo.py     # treino (valores da v1.0.0)
+├── validate.py              # avaliação: val, test ou test_clean
+├── make_clean_test.py       # gera splits/test_clean.txt (sem vazamento)
+├── export_model.py          # exportação ONNX (padrão) ou Core ML
+├── main.py                  # inferência em lote com alertas de não conformidade
+├── xml_to_yolo_converter.py # Pascal VOC XML -> YOLO
 ├── helmet_dataset.yaml
-├── README.md
-├── LICENSE
-|
-├── dataset/
-│   ├── images/
-│   │   ├── train/
-│   │   └── val/
-│   │
-│   └── labels/
-│       ├── xml/
-│       └── yolo/
-|
-└── runs/
-    └── detect/
-        └── helmet_yolo11s_v2/
-            └── weights/
-                ├── best.pt
-                └── best.mlpackage
-````
+├── requirements.txt
+├── splits/test_clean.txt    # 181 imagens de teste fora do treino/validação
+└── docs/results/            # curvas e matriz de confusão da v1.0.0
+```
+
+Pesos, datasets e `runs/` não são versionados (ver `.gitignore`): os pesos ficam na [release v1.0.0](https://github.com/JonathanMar/helmet-detect/releases/tag/v1.0.0).
 
 ---
 
@@ -86,31 +78,19 @@ Helmet_detect/
 
 ## ⚙️ Instalação
 
-### Clonar o repositório
-
 ```bash
-git clone https://github.com/JonathanMar/Helmet_detect.git
-cd Helmet_detect
-```
-
-### Criar ambiente virtual
-
-```bash
+git clone https://github.com/JonathanMar/helmet-detect.git
+cd helmet-detect
 python -m venv env
-source env/bin/activate
+source env/bin/activate          # Windows: env\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Windows:
-
-```powershell
-env\Scripts\activate
-```
-
-### Instalar dependências
+### Baixar o modelo treinado (v1.0.0)
 
 ```bash
-pip install torch torchvision torchaudio
-pip install ultralytics
+gh release download v1.0.0 -R JonathanMar/helmet-detect -p "best.pt" -p "helmet.onnx" -p "SHA256SUMS.txt"
+sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
 ---
@@ -119,39 +99,35 @@ pip install ultralytics
 
 ## 🗃️ Dataset
 
-Estrutura esperada:
+União de 7 exportações do Roboflow ("Helmet Detector" v1, v2, v3, v7, "helmet" v1 e "Motor-cycle-helmet-detector" v2), com as classes padronizadas:
+
+| Split | Imagens | Caixas BikesHelmets | Caixas BikesNoHelmets |
+|---|---|---|---|
+| train | 7.318 | 10.098 | 5.851 |
+| valid | 563 | 815 | 395 |
+| test | 361 | 491 | 275 |
+| **test_clean** | **181** | **315** | **129** |
+
+Estrutura esperada (aponte com `HELMET_DATASET=/caminho/do/dataset`):
 
 ```text
 dataset/
-|
-├── images/
-│   ├── train/
-│   └── val/
-|
-└── labels/
-    ├── train/
-    └── val/
+├── images/{train,valid,test}/
+└── labels/{train,valid,test}/
 ```
 
-Arquivo de configuração:
+### Teste limpo (sem vazamento)
 
-```yaml
-train: ./dataset/images/train
-val: ./dataset/images/val
+As exportações do Roboflow geram várias versões aumentadas da mesma foto (sufixo `.rf.<hash>`), e algumas fotos do teste também estão no treino ou na validação. Por isso o teste completo superestima o modelo. O `make_clean_test.py` mantém só as imagens de teste cuja foto original (pelo nome e pelo MD5) não aparece em `train`/`valid`, uma por foto original: **181 de 361**.
 
-nc: 2
-
-names:
-  - BikesHelmets
-  - BikesNoHelmets
+```bash
+HELMET_DATASET=/caminho/do/dataset python make_clean_test.py
 ```
 
-### Classes
-
-| ID | Classe         |
-| -- | -------------- |
-| 0  | BikesHelmets   |
-| 1  | BikesNoHelmets |
+| ID | Classe |
+|---|---|
+| 0 | BikesHelmets (com capacete) |
+| 1 | BikesNoHelmets (sem capacete) |
 
 ---
 
@@ -178,44 +154,56 @@ classes = [
 
 ## 🧠 Treinamento
 
-Executar:
+```bash
+HELMET_DATASET=/caminho/do/dataset python train_helmet_yolo.py
+```
+
+Hiperparâmetros da v1.0.0 (em `config.py`):
+
+| Parâmetro | Valor |
+|---|---|
+| Modelo base | YOLO11s (`yolo11s.pt`, COCO) |
+| Épocas | 100 (patience 50) |
+| Batch | 16 |
+| Imagem | 640×640 |
+| Otimizador | AdamW, lr0 0.001, cosine LR |
+| Aumentação | padrão Ultralytics (mosaic, HSV, flip, scale 0.5) |
+| Seed | 0 (determinístico) |
+| Hardware | NVIDIA RTX 2060 SUPER (CUDA) |
+
+A melhor época (fitness = 0,1·mAP50 + 0,9·mAP50-95 na validação) foi a **68**.
+
+---
+
+<a id="resultados"></a>
+
+## 📈 Resultados (v1.0.0)
 
 ```bash
-python train_helmet_yolo.py
+python validate.py --model best.pt --split test_clean   # números oficiais
+python validate.py --model best.pt --split val
 ```
 
-Configuração principal:
+| Conjunto | Modelo | Precisão | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|---|
+| **Teste limpo (181)** | `helmet.onnx` | **72,4%** | **62,0%** | **66,3%** | **34,8%** |
+| Teste limpo (181) | `best.pt` | 76,3% | 63,3% | 66,8% | 35,1% |
+| Validação (563) | `best.pt` | 82,3% | 73,5% | 77,5% | 43,4% |
 
-```python
-model.train(
-    data="helmet_dataset.yaml",
-    epochs=100,
-    imgsz=640,
-    batch=24,
-    name="helmet_yolo11s_v2",
-    patience=50,
-    device=0,
-    workers=8,
-    optimizer="AdamW",
-    lr0=0.001,
-    augment=True,
-    cos_lr=True
-)
-```
+Por classe, no teste limpo (`helmet.onnx`):
 
-### Hiperparâmetros
+| Classe | mAP50 | mAP50-95 |
+|---|---|---|
+| BikesHelmets (com capacete) | 48,3% | 22,7% |
+| BikesNoHelmets (sem capacete) | 84,2% | 46,9% |
 
-| Parâmetro     | Valor     |
-| ------------- | --------- |
-| Modelo        | YOLO11s   |
-| Epochs        | 100       |
-| Batch Size    | 24        |
-| Imagem        | 640x640   |
-| Optimizer     | AdamW     |
-| Learning Rate | 0.001     |
-| Scheduler     | Cosine LR |
-| Patience      | 50        |
-| Augmentation  | Ativado   |
+> A validação foi usada para escolher a melhor época, por isso é otimista. Os números do teste limpo são os que devem ser citados. O modelo é bem melhor na classe-alvo (sem capacete, mAP50 84,2%) do que em "com capacete" (48,3%).
+
+<p align="center">
+  <img src="docs/results/results.png" width="90%"><br>
+  <img src="docs/results/confusion_matrix_normalized.png" width="45%">
+  <img src="docs/results/BoxPR_curve.png" width="45%">
+</p>
 
 ---
 
@@ -275,44 +263,22 @@ TARGET_CLASS_ID = 1
 
 ---
 
-<a id="exportacao-para-core-ml"></a>
+<a id="exportacao"></a>
 
-## 📦 Exportação para Core ML
-
-Executar:
+## 📦 Exportação (ONNX e Core ML)
 
 ```bash
-python export_model.py
+python export_model.py                    # ONNX 640×640 -> best.onnx
+python export_model.py --format coreml    # Core ML (iOS/iPadOS/macOS)
 ```
 
-Código utilizado:
+Contrato do ONNX (o mesmo do `helmet.onnx` da release, usado no VisioVia):
 
-```python
-from ultralytics import YOLO
-
-model = YOLO(
-    "runs/detect/helmet_yolo11s_v2/weights/best.pt"
-)
-
-model.export(
-    format="coreml",
-    int8=True,
-    simplify=True
-)
-```
-
-Resultado:
-
-```text
-runs/detect/helmet_yolo11s_v2/weights/best.mlpackage
-```
-
-Compatível com:
-
-* iOS
-* iPadOS
-* macOS
-* Apple Silicon
+| | Valor |
+|---|---|
+| Entrada | `images` `[1, 3, 640, 640]`, RGB, 0–1, letterbox com pad 114 |
+| Saída | `output0` `[1, 6, 8400]` = `cx, cy, w, h, score_BikesHelmets, score_BikesNoHelmets` (pixels da entrada) |
+| Pós-processamento | limiar de confiança (0,40 no VisioVia) + NMS (não incluso no grafo) |
 
 ---
 
@@ -354,7 +320,7 @@ Compatível com:
   title = {Helmet Detector: Real-Time Motorcycle Helmet Detection Using YOLOv11},
   year = {2026},
   publisher = {GitHub},
-  url = {https://github.com/JonathanMar/Helmet_detect}
+  url = {https://github.com/JonathanMar/helmet-detect}
 }
 ```
 
@@ -366,8 +332,10 @@ Este projeto está licenciado sob a licença MIT.
 
 Consulte o arquivo LICENSE para mais informações.
 
+> Os pesos derivam de modelos pré-treinados da Ultralytics (YOLO11, licença AGPL-3.0); o uso dos pesos segue os termos da Ultralytics. Os datasets pertencem aos respectivos autores no Roboflow Universe.
+
 ---
 
 ## 🏁 Conclusão
 
-O Helmet Detector utiliza YOLOv11 para identificar motociclistas com e sem capacete em imagens e vídeos. O sistema oferece treinamento personalizado, inferência em tempo real, exportação para Core ML e suporte a aceleração por GPU, sendo adequado para aplicações de fiscalização automática, monitoramento urbano e sistemas inteligentes de transporte.
+O Helmet Detector utiliza YOLOv11 para identificar motociclistas com e sem capacete em imagens e vídeos. O sistema oferece treinamento personalizado, inferência em tempo real, exportação para ONNX e Core ML e suporte a aceleração por GPU, sendo adequado para aplicações de fiscalização automática, monitoramento urbano e sistemas inteligentes de transporte.
