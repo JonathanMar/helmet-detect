@@ -1,0 +1,17 @@
+# ─── Core ────────────────────────────────────────────────────────────────────
+ultralytics>=8.3.0
+
+# ─── PyTorch (instalar via pip com índice CUDA correto) ──────────────────────
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+torch>=2.1.0
+torchvision>=0.16.0
+
+# ─── Export / Deploy ─────────────────────────────────────────────────────────
+onnx>=1.15.0
+onnxslim>=0.1.31          # simplificação do ONNX (simplify=True no export)
+onnxruntime>=1.17.0       # inferência ONNX em CPU (onnxruntime-gpu para GPU)
+
+# ─── Utilidades ──────────────────────────────────────────────────────────────
+opencv-python>=4.9.0
+numpy>=1.26.0
+pyyaml>=6.0.1

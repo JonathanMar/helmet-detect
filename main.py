@@ -16,7 +16,7 @@ CLASSES = {
 TARGET_CLASS_ID = 1  # ID da classe que queremos monitorar (BikesNoHelmets)
 
 # Caminhos do modelo e dados
-MODEL_PATH = 'runs/detect/helmet_yolo11s_v2/weights/best.pt' 
+MODEL_PATH = 'runs/detect/helmet_yolo11s/weights/best.pt'  # ou o best.pt da release v1.0.0 
 SOURCE_DIR = 'data/test_images/'  # Diretório com imagens para inferência
 OUTPUT_DIR = 'runs/inference_results/' # Diretório para salvar imagens com boxes (se VISUALIZE_RESULTS for True)
 CONFIDENCE_THRESHOLD = 0.50 # Limiar de confiança para considerar uma detecção válida
