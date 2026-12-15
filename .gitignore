@@ -102,3 +102,6 @@ credentials.json
 # Datasets (baixados do Roboflow; não versionar imagens)
 dataset/
 *.mlpackage/
+
+# Pesos baixados pela release (scripts/baixar_modelo.py)
+modelos/
