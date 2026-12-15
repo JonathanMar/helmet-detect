@@ -9,7 +9,8 @@ Detecção automática de motociclistas utilizando e não utilizando capacete po
 **Treinado com PyTorch e Ultralytics YOLO11, com exportação para ONNX (inferência em CPU) e Core ML. Usado como modelo de capacete do [VisioVia Intelligence](https://github.com/JonathanMar/visiovia-intelligence).**
 
 <p>
-  <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <a href="https://github.com/JonathanMar/helmet-detect/actions/workflows/ci.yml"><img src="https://github.com/JonathanMar/helmet-detect/actions/workflows/ci.yml/badge.svg"></a>
+  <img src="https://img.shields.io/badge/Python-3.10–3.13-3776AB?style=for-the-badge&logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white">
   <img src="https://img.shields.io/badge/YOLOv11-Ultralytics-111F68?style=for-the-badge">
   <img src="https://img.shields.io/badge/CUDA-Enabled-76B900?style=for-the-badge&logo=nvidia&logoColor=white">
@@ -66,6 +67,8 @@ helmet-detect/
 ├── xml_to_yolo_converter.py # Pascal VOC XML -> YOLO
 ├── helmet_dataset.yaml
 ├── requirements.txt
+├── scripts/                 # setup.sh / setup.ps1 (instalação) e baixar_modelo.py (pesos + SHA-256)
+├── tests/                   # testes (pytest)
 ├── splits/test_clean.txt    # 181 imagens de teste fora do treino/validação
 └── docs/results/            # curvas e matriz de confusão da v1.0.0
 ```
@@ -78,20 +81,52 @@ Pesos, datasets e `runs/` não são versionados (ver `.gitignore`): os pesos fic
 
 ## ⚙️ Instalação
 
+Precisa do Python 3.10 a 3.13. Os scripts criam o `.venv`, instalam o PyTorch e as dependências e baixam os pesos
+da release (`helmet.onnx` e `best.pt`) para `modelos/`, conferindo o SHA-256.
+
+**Linux / macOS**
+
 ```bash
 git clone https://github.com/JonathanMar/helmet-detect.git
 cd helmet-detect
-python -m venv env
-source env/bin/activate          # Windows: env\Scripts\activate
-pip install -r requirements.txt
+./scripts/setup.sh            # GPU NVIDIA no Linux; use --cpu para um download bem menor
+source .venv/bin/activate
 ```
 
-### Baixar o modelo treinado (v1.0.0)
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/JonathanMar/helmet-detect.git
+cd helmet-detect
+.\scripts\setup.ps1           # só CPU; com placa NVIDIA: .\scripts\setup.ps1 -Cuda cu124
+.\.venv\Scripts\Activate.ps1
+```
+
+Se o Windows bloquear o script, rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` e abra outra janela.
+
+**Testar numa foto**
 
 ```bash
-gh release download v1.0.0 -R JonathanMar/helmet-detect -p "best.pt" -p "helmet.onnx" -p "SHA256SUMS.txt"
-sha256sum -c SHA256SUMS.txt --ignore-missing
+yolo predict model=modelos/best.pt source=sua_foto.jpg         # resultado em runs/detect/predict/
 ```
+
+Os pesos também podem ser baixados ou conferidos à parte: `python scripts/baixar_modelo.py` (ou `--conferir`).
+
+O `helmet.onnx` é para produção com o ONNX Runtime (como no VisioVia). Evite rodá-lo pelo `yolo predict`: com o PyTorch e
+o ONNX Runtime no mesmo processo, a detecção sai, mas o programa pode fechar com erro de memória.
+
+<details>
+<summary>Instalação manual (sem os scripts)</summary>
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install torch torchvision        # GPU: veja https://pytorch.org/get-started/locally/
+pip install -r requirements.txt
+python scripts/baixar_modelo.py
+```
+
+</details>
 
 ---
 
@@ -180,8 +215,8 @@ A melhor época (fitness = 0,1·mAP50 + 0,9·mAP50-95 na validação) foi a **68
 ## 📈 Resultados (v1.0.0)
 
 ```bash
-python validate.py --model best.pt --split test_clean   # números oficiais
-python validate.py --model best.pt --split val
+python validate.py --model modelos/best.pt --split test_clean   # números oficiais
+python validate.py --model modelos/best.pt --split val
 ```
 
 | Conjunto | Modelo | Precisão | Recall | mAP50 | mAP50-95 |
@@ -312,17 +347,21 @@ Contrato do ONNX (o mesmo do `helmet.onnx` da release, usado no VisioVia):
 
 ---
 
-## 📚 Citation
+## 🔗 Projetos relacionados
 
-```bibtex
-@misc{marcon2026helmetdetector,
-  author = {Jonathan Marcon},
-  title = {Helmet Detector: Real-Time Motorcycle Helmet Detection Using YOLOv11},
-  year = {2026},
-  publisher = {GitHub},
-  url = {https://github.com/JonathanMar/helmet-detect}
-}
-```
+- [VisioVia Intelligence](https://github.com/JonathanMar/visiovia-intelligence): a plataforma que usa este modelo,
+  com a [monografia, os slides e os dados da pesquisa](https://github.com/JonathanMar/visiovia-intelligence/tree/main/docs/tcc).
+  Nos vídeos de campo do TCC (cenas encenadas), 94 de 97 alertas de "sem capacete" foram confirmados (96,9%).
+- [seatbelt-training](https://github.com/JonathanMar/seatbelt-training): o detector de cinto (YOLOv8n) do mesmo trabalho.
+
+Contribuições: veja o [CONTRIBUTING.md](CONTRIBUTING.md). Mudanças por versão: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 📚 Como citar
+
+Use o botão **"Cite this repository"** do GitHub ou o [CITATION.cff](CITATION.cff). A citação preferida é a da
+monografia do TCC.
 
 ---
 
