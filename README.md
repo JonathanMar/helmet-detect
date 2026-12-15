@@ -77,6 +77,13 @@ Pesos, datasets e `runs/` não são versionados (ver `.gitignore`): os pesos fic
 
 ---
 
+> **Limitações:** revocação de 62% no teste limpo (os alertas são estimativas por baixo); motos distantes, com
+> menos de 48 px, não são avaliadas; em câmera de rua distante o mAP@50 cai para 19,8%; garupa e bonés confundem o
+> modelo. Em CPU, cada imagem leva cerca de 0,1 s. Detalhes no
+> [MODEL_CARD do VisioVia](https://github.com/JonathanMar/visiovia-intelligence/blob/main/docs/MODEL_CARD.md).
+
+---
+
 <a id="instalacao"></a>
 
 ## ⚙️ Instalação
@@ -98,11 +105,12 @@ source .venv/bin/activate
 ```powershell
 git clone https://github.com/JonathanMar/helmet-detect.git
 cd helmet-detect
-.\scripts\setup.ps1           # só CPU; com placa NVIDIA: .\scripts\setup.ps1 -Cuda cu124
+.\scripts\setup.ps1           # só CPU; com placa NVIDIA: .\scripts\setup.ps1 -Cuda cu126
 .\.venv\Scripts\Activate.ps1
 ```
 
-Se o Windows bloquear o script, rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` e abra outra janela.
+Se o Windows bloquear o script, rode `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1`. Se baixou o
+repositório em ZIP, desbloqueie antes: `Get-ChildItem -Recurse | Unblock-File`.
 
 **Testar numa foto**
 
@@ -365,11 +373,9 @@ monografia do TCC.
 
 ---
 
-## 📄 License
+## 📄 Licença
 
-Este projeto está licenciado sob a licença MIT.
-
-Consulte o arquivo LICENSE para mais informações.
+Código sob a licença MIT: veja o arquivo [LICENSE](LICENSE).
 
 > Os pesos derivam de modelos pré-treinados da Ultralytics (YOLO11, licença AGPL-3.0); o uso dos pesos segue os termos da Ultralytics. Os datasets pertencem aos respectivos autores no Roboflow Universe.
 

@@ -8,8 +8,8 @@ em português ou inglês.
 
 ```bash
 ./scripts/setup.sh --cpu            # Linux/macOS (sem --cpu para usar a GPU)
-.\scripts\setup.ps1                 # Windows (-Cuda cu124 para usar a GPU)
-.venv/bin/python -m pip install -r requirements-dev.txt
+.\scripts\setup.ps1                 # Windows (-Cuda cu126 para usar a GPU)
+.venv/bin/python -m pip install -r requirements-dev.txt    # Windows: .venv\Scripts\python
 .venv/bin/python -m pytest
 ```
 
